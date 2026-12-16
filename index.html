@@ -75,6 +75,10 @@
       background: var(--green);
       box-shadow: 0 0 12px rgba(43, 208, 111, .55);
     }
+    .connection-dot.offline { background: var(--red); box-shadow: 0 0 12px rgba(240, 78, 94, .5); }
+    .connection-dot.warning { background: var(--amber); box-shadow: 0 0 12px rgba(255, 189, 85, .45); }
+    .grafana-link { color: var(--cyan); text-decoration: none; }
+    .grafana-link:hover { text-decoration: underline; }
 
     main { width: min(1320px, 100%); margin: 0 auto; padding: 30px clamp(16px, 3.2vw, 42px) 48px; }
 
@@ -106,10 +110,31 @@
 
     .line-state.is-running .status-dot { animation: pulse 1.25s infinite; }
     .line-state.is-warning .status-dot { background: var(--amber); box-shadow: 0 0 12px rgba(255, 189, 85, .45); }
+    .line-state.is-faulted { border-color: rgba(240, 78, 94, .55); color: #ff9aa3; }
+    .line-state.is-faulted .status-dot { background: var(--red); box-shadow: 0 0 12px rgba(240, 78, 94, .5); }
+
+    .fault-banner {
+      margin: -5px 0 18px;
+      padding: 12px 15px;
+      border: 1px solid rgba(240, 78, 94, .45);
+      border-radius: 8px;
+      background: rgba(112, 40, 54, .24);
+      color: #ffadb4;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .fault-banner[hidden] { display: none; }
+
+    .module-nav { display: flex; gap: 7px; overflow-x: auto; margin: 0 0 19px; border-bottom: 1px solid #29394e; }
+    .module-tab { flex: 0 0 auto; padding: 11px 15px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #91a2ba; cursor: pointer; font-size: 12px; font-weight: 700; }
+    .module-tab:hover { color: #e8eef8; }
+    .module-tab[aria-selected="true"] { border-bottom-color: var(--cyan); color: var(--cyan); }
+    .module-view[hidden] { display: none; }
+    .module-view { min-width: 0; }
 
     .overview {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(250px, 1.45fr);
+      grid-template-columns: repeat(6, minmax(0, .8fr)) minmax(275px, 1.8fr);
       gap: 12px;
       margin-bottom: 23px;
     }
@@ -129,10 +154,12 @@
     .metric.reject .metric-value { color: var(--red); }
     .metric.storage .metric-value { color: var(--cyan); }
     .metric.shipped .metric-value { color: #bd9cff; }
+    .metric.parts .metric-value { color: #ffbd55; }
+    .metric.temperature .metric-value { color: #72bbff; }
 
     .control-card { padding: 15px 16px; }
     .control-title { margin: 0 0 12px; color: #a4b3c8; font-size: 11px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
-    .control-buttons { display: flex; gap: 9px; }
+    .control-buttons { display: flex; flex-wrap: wrap; gap: 9px; }
     .control-button {
       min-height: 39px;
       display: inline-flex;
@@ -152,6 +179,7 @@
     .control-button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
     .control-button.stop { color: #fff; background: #e64052; }
     .control-button.ship { color: #111827; background: #43cfe4; }
+    .control-button.reset { color: #e9e3ff; background: #6253a4; }
     .control-button:disabled { opacity: .42; cursor: not-allowed; }
     .control-button .button-icon { font-size: 13px; }
     .rate-note { margin-top: 10px; color: #8597b0; font-size: 11px; }
@@ -263,6 +291,49 @@
     .empty-row td { height: 92px; color: #8092aa; text-align: center; }
     .reason-badge { display: inline-block; padding: 4px 7px; border: 1px solid rgba(240, 78, 94, .3); border-radius: 99px; color: #ff8b95; background: rgba(240, 78, 94, .09); font-size: 10px; }
 
+    .quality-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 17px; }
+    .quality-summary .metric { min-width: 0; }
+    .qc-result { display: inline-flex; align-items: center; gap: 7px; color: #a4b3c8; font-size: 12px; font-weight: 750; }
+    .qc-result.pass { color: var(--green); }
+    .qc-result.reject { color: #ff8b95; }
+    .qc-result.pending { color: var(--amber); }
+    .qc-reason { overflow-wrap: anywhere; }
+
+    .maintenance-layout { display: grid; grid-template-columns: minmax(250px, .75fr) minmax(0, 1.6fr); gap: 16px; }
+    .work-order-form { display: grid; align-content: start; gap: 13px; }
+    .form-field { display: grid; gap: 6px; color: #a4b3c8; font-size: 11px; font-weight: 650; }
+    .form-field input, .form-field textarea, .form-field select { width: 100%; padding: 10px 11px; border: 1px solid #40536d; border-radius: 7px; outline: none; background: #142033; color: #e8eef8; font: inherit; }
+    .form-field textarea { min-height: 84px; resize: vertical; }
+    .form-field input:focus, .form-field textarea:focus, .form-field select:focus { border-color: var(--cyan); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-submit { width: 100%; }
+    .cmms-feedback { padding: 10px 12px; border: 1px solid #40536d; border-radius: 7px; color: #c9d4e4; font-size: 11px; line-height: 1.5; }
+    .cmms-feedback[hidden] { display: none; }
+    .cmms-feedback.error { border-color: rgba(240, 78, 94, .55); color: #ffadb4; }
+    .work-order-id { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+    .work-order-title { min-width: 150px; color: #e8eef8; font-weight: 700; }
+    .work-order-description { margin-top: 4px; color: #91a2ba; font-size: 10px; line-height: 1.45; }
+    .priority-badge, .order-status { display: inline-block; padding: 4px 7px; border: 1px solid #40536d; border-radius: 99px; color: #c9d4e4; font-size: 9px; font-weight: 750; white-space: nowrap; }
+    .priority-badge.high, .priority-badge.critical { border-color: rgba(240, 78, 94, .4); color: #ff8b95; }
+    .priority-badge.medium { border-color: rgba(255, 189, 85, .4); color: var(--amber); }
+    .order-status.in-progress { border-color: rgba(59, 215, 239, .4); color: var(--cyan); }
+    .order-status.completed { border-color: rgba(43, 208, 111, .4); color: var(--green); }
+    .small-button { padding: 6px 9px; border: 1px solid #40536d; border-radius: 6px; background: #223249; color: #e8eef8; cursor: pointer; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .small-button:hover:not(:disabled) { border-color: var(--cyan); }
+    .small-button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .scada-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(270px, .8fr); gap: 16px; }
+    .tag-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 15px; }
+    .scada-tag { min-width: 0; padding: 12px; border: 1px solid #30435b; border-radius: 8px; background: rgba(17, 29, 45, .55); }
+    .scada-tag-label { color: #91a2ba; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .scada-tag-value { overflow: hidden; margin-top: 7px; color: #e8eef8; font-size: 17px; font-variant-numeric: tabular-nums; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
+    .scada-tag-foot { margin-top: 4px; color: #7f91aa; font-size: 10px; }
+    .alarm-count { color: #91a2ba; font-size: 11px; }
+    .alarm-list { display: grid; gap: 8px; margin: 15px 0 0; padding: 0; list-style: none; }
+    .alarm-item { padding: 10px 11px; border: 1px solid rgba(255, 189, 85, .35); border-radius: 7px; background: rgba(112, 82, 35, .14); color: #ffd18b; font-size: 11px; line-height: 1.45; }
+    .alarm-item.critical { border-color: rgba(240, 78, 94, .42); background: rgba(112, 40, 54, .2); color: #ffadb4; }
+    .alarm-clear { color: #8fa2bb; font-size: 11px; }
+
     .storage-card { min-height: 100%; }
     .storage-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 17px; }
     .storage-cell { padding: 12px; border: 1px solid #30435b; border-radius: 8px; background: rgba(17, 29, 45, .55); }
@@ -299,11 +370,13 @@
     @keyframes pulse { 50% { opacity: .35; } }
 
     @media (max-width: 1080px) {
-      .overview { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .overview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .control-card { grid-column: 1 / -1; }
       .control-card-inner { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
       .control-title { margin: 0 0 4px; }
       .downstream-flow { grid-template-columns: minmax(80px, .8fr) 18px minmax(90px, 1fr) 18px minmax(80px, .8fr) 18px minmax(80px, .8fr) 18px minmax(75px, .7fr); gap: 4px; }
+      .quality-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .maintenance-layout, .scada-grid { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 780px) {
@@ -318,6 +391,7 @@
       .stage { min-height: 63px; flex-direction: row; justify-content: flex-start; text-align: left; padding-left: 15px; }
       .stage-name { font-size: 11px; }
       .bottom-grid { grid-template-columns: 1fr; }
+      .tag-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 480px) {
@@ -354,7 +428,8 @@
       </div>
     </div>
     <div class="topbar-right">
-      <div class="connection"><span class="connection-dot" aria-hidden="true"></span> SYSTEM ONLINE</div>
+      <div class="connection" id="databaseConnection"><span class="connection-dot warning" id="databaseDot" aria-hidden="true"></span><span id="databaseText">DATABASE CONNECTING</span></div>
+      <a class="grafana-link" href="http://localhost:13000/d/marker-line/ink-marker-line" target="_blank" rel="noopener noreferrer">GRAFANA ↗</a>
       <time id="clock" aria-label="Current time"></time>
     </div>
   </header>
@@ -371,7 +446,16 @@
         <span id="lineStateText">Idle</span>
       </div>
     </div>
+    <div class="fault-banner" id="faultBanner" role="alert" hidden></div>
 
+    <nav class="module-nav" role="tablist" aria-label="Production system modules">
+      <button class="module-tab" id="tab-overview" type="button" role="tab" aria-selected="true" aria-controls="overviewView" data-module="overview">Production</button>
+      <button class="module-tab" id="tab-quality" type="button" role="tab" aria-selected="false" aria-controls="qualityView" data-module="quality" tabindex="-1">Quality control</button>
+      <button class="module-tab" id="tab-cmms" type="button" role="tab" aria-selected="false" aria-controls="cmmsView" data-module="cmms" tabindex="-1">Maintenance / CMMS</button>
+      <button class="module-tab" id="tab-scada" type="button" role="tab" aria-selected="false" aria-controls="scadaView" data-module="scada" tabindex="-1">SCADA</button>
+    </nav>
+
+    <section class="module-view" id="overviewView" role="tabpanel" aria-labelledby="tab-overview">
     <section class="overview" aria-label="Production overview">
       <article class="metric good">
         <div class="metric-label">Good markers</div>
@@ -393,6 +477,16 @@
         <div class="metric-value" id="shippedCount">0</div>
         <div class="metric-foot">Dispatched from storage</div>
       </article>
+      <article class="metric parts">
+        <div class="metric-label">Parts produced</div>
+        <div class="metric-value" id="partsProduced">0</div>
+        <div class="metric-foot">Marker components made</div>
+      </article>
+      <article class="metric temperature">
+        <div class="metric-label">Line temperature</div>
+        <div class="metric-value"><span id="temperatureValue">22.0</span><span style="font-size:.55em"> °C</span></div>
+        <div class="metric-foot">Sensor value sent to Grafana</div>
+      </article>
       <article class="control-card">
         <div class="control-card-inner">
           <div>
@@ -402,6 +496,7 @@
           <div class="control-buttons">
             <button class="control-button" id="startButton" type="button"><span class="button-icon" aria-hidden="true">▶</span> START LINE</button>
             <button class="control-button stop" id="stopButton" type="button" disabled><span class="button-icon" aria-hidden="true">■</span> STOP</button>
+            <button class="control-button reset" id="resetButton" type="button"><span class="button-icon" aria-hidden="true">↻</span> RESET</button>
             <button class="control-button ship" id="shipButton" type="button" disabled><span class="button-icon" aria-hidden="true">↗</span> SHIP BIN</button>
           </div>
         </div>
@@ -474,28 +569,7 @@
       <div class="flow-caption"><span class="status-dot" aria-hidden="true"></span><span id="flowMessage">Line is ready. Start the line to assemble markers from available components.</span></div>
     </section>
 
-    <div class="bottom-grid">
-      <section class="section-card log-card" aria-labelledby="rejectTitle">
-        <div class="section-heading">
-          <div>
-            <h2 class="section-title" id="rejectTitle">Rejection log</h2>
-            <p class="section-description">Markers rejected during the final quality check.</p>
-          </div>
-          <div class="log-count" id="rejectLogCount">0 entries</div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th scope="col">Marker</th><th scope="col">Time</th><th scope="col">Station</th><th scope="col">Reason</th></tr>
-            </thead>
-            <tbody id="rejectRows">
-              <tr class="empty-row" id="emptyLog"><td colspan="4">No rejected markers. Quality checks are clear.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="section-card storage-card" aria-labelledby="storageTitle">
+    <section class="section-card storage-card" aria-labelledby="storageTitle">
         <div>
           <h2 class="section-title" id="storageTitle">Storage &amp; shipment</h2>
           <p class="section-description">Packaged markers wait in the storage bin until dispatched.</p>
@@ -516,7 +590,170 @@
         </div>
         <p class="storage-hint">Use <strong>Ship bin</strong> to dispatch all packaged markers currently in storage. The bin holds up to 100 markers.</p>
       </section>
-    </div>
+    </section>
+
+    <section class="module-view" id="qualityView" role="tabpanel" aria-labelledby="tab-quality" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 class="section-title">Quality control</h2>
+          <p class="section-description">Final inspection results, pass rate, and traceable rejection reasons.</p>
+        </div>
+        <div class="section-kicker">Final QC station</div>
+      </div>
+      <div class="quality-summary">
+        <article class="metric">
+          <div class="metric-label">Inspected</div>
+          <div class="metric-value" id="qcInspected">0</div>
+          <div class="metric-foot">Good markers plus rejects</div>
+        </article>
+        <article class="metric good">
+          <div class="metric-label">Pass rate</div>
+          <div class="metric-value" id="qcPassRate">—</div>
+          <div class="metric-foot">Approved at final quality check</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label">Latest marker</div>
+          <div class="metric-value" id="qcLastMarker">—</div>
+          <div class="metric-foot">Most recent inspection</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label">Latest result</div>
+          <div class="metric-value"><span class="qc-result" id="qcLastResult">NOT INSPECTED</span></div>
+          <div class="metric-foot qc-reason" id="qcLastReason">No inspection result yet</div>
+        </article>
+      </div>
+      <section class="section-card log-card" aria-labelledby="rejectTitle">
+        <div class="section-heading">
+          <div>
+            <h2 class="section-title" id="rejectTitle">Rejection log</h2>
+            <p class="section-description">Markers rejected during the final quality check.</p>
+          </div>
+          <div class="log-count" id="rejectLogCount">0 entries</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Marker</th><th scope="col">Time</th><th scope="col">Station</th><th scope="col">Reason</th></tr>
+            </thead>
+            <tbody id="rejectRows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section class="module-view" id="cmmsView" role="tabpanel" aria-labelledby="tab-cmms" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 class="section-title">Maintenance management</h2>
+          <p class="section-description">Create and track preventive or corrective work orders. Starting a work order safely inhibits production.</p>
+        </div>
+        <div class="section-kicker">CMMS · Local persistent records</div>
+      </div>
+      <div class="quality-summary">
+        <article class="metric">
+          <div class="metric-label">Open work orders</div>
+          <div class="metric-value" id="cmmsOpenCount">0</div>
+          <div class="metric-foot">Awaiting maintenance</div>
+        </article>
+        <article class="metric temperature">
+          <div class="metric-label">In progress</div>
+          <div class="metric-value" id="cmmsActiveCount">0</div>
+          <div class="metric-foot">Active maintenance jobs</div>
+        </article>
+        <article class="metric good">
+          <div class="metric-label">Completed</div>
+          <div class="metric-value" id="cmmsCompletedCount">0</div>
+          <div class="metric-foot">Work orders closed</div>
+        </article>
+        <article class="metric">
+          <div class="metric-label">Machine mode</div>
+          <div class="metric-value" id="cmmsMachineState">Idle</div>
+          <div class="metric-foot">Maintenance blocks line start</div>
+        </article>
+      </div>
+      <div class="maintenance-layout">
+        <form class="section-card work-order-form" id="workOrderForm">
+          <div>
+            <h3 class="section-title">Create work order</h3>
+            <p class="section-description">Describe the maintenance needed for the marker line.</p>
+          </div>
+          <label class="form-field">Title
+            <input name="title" maxlength="120" required placeholder="e.g. Inspect ink filling nozzle">
+          </label>
+          <label class="form-field">Work details
+            <textarea name="description" maxlength="1000" placeholder="Add the issue, required parts, or maintenance notes"></textarea>
+          </label>
+          <div class="form-row">
+            <label class="form-field">Type
+              <select name="work_type">
+                <option value="PREVENTIVE">Preventive</option>
+                <option value="CORRECTIVE">Corrective</option>
+              </select>
+            </label>
+            <label class="form-field">Priority
+              <select name="priority">
+                <option value="LOW">Low</option>
+                <option value="MEDIUM" selected>Medium</option>
+                <option value="HIGH">High</option>
+                <option value="CRITICAL">Critical</option>
+              </select>
+            </label>
+          </div>
+          <button class="control-button form-submit" type="submit">CREATE WORK ORDER</button>
+          <div class="cmms-feedback" id="cmmsFeedback" role="status" aria-live="polite" hidden></div>
+        </form>
+        <section class="section-card" aria-labelledby="workOrdersTitle">
+          <div class="section-heading">
+            <div>
+              <h3 class="section-title" id="workOrdersTitle">Work orders</h3>
+              <p class="section-description">Start open work to enter maintenance mode; complete it to return to idle.</p>
+            </div>
+            <button class="small-button" id="refreshWorkOrders" type="button">Refresh</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th scope="col">Order</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Action</th></tr>
+              </thead>
+              <tbody id="workOrderRows"><tr class="empty-row"><td colspan="4">Loading work orders…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="module-view" id="scadaView" role="tabpanel" aria-labelledby="tab-scada" hidden>
+      <div class="section-heading">
+        <div>
+          <h2 class="section-title">SCADA overview</h2>
+          <p class="section-description">Live simulated process tags and derived alarms for the ink-marker line.</p>
+        </div>
+        <div class="section-kicker">Software simulation · No PLC connection</div>
+      </div>
+      <div class="scada-grid">
+        <section class="section-card" aria-labelledby="scadaTagsTitle">
+          <h3 class="section-title" id="scadaTagsTitle">Live process tags</h3>
+          <div class="tag-grid">
+            <div class="scada-tag"><div class="scada-tag-label">Machine state</div><div class="scada-tag-value" id="scadaState">—</div><div class="scada-tag-foot">Line 01 state</div></div>
+            <div class="scada-tag"><div class="scada-tag-label">Temperature</div><div class="scada-tag-value"><span id="scadaTemperature">—</span> °C</div><div class="scada-tag-foot">Simulated sensor</div></div>
+            <div class="scada-tag"><div class="scada-tag-label">Markers produced</div><div class="scada-tag-value" id="scadaParts">0</div><div class="scada-tag-foot">Good + rejected</div></div>
+            <div class="scada-tag"><div class="scada-tag-label">Last marker / QC</div><div class="scada-tag-value" id="scadaQC">—</div><div class="scada-tag-foot" id="scadaQCReason">No inspection yet</div></div>
+            <div class="scada-tag"><div class="scada-tag-label">Component bins</div><div class="scada-tag-value" id="scadaBins">—</div><div class="scada-tag-foot">Cap · tip · plug · body · wadding</div></div>
+            <div class="scada-tag"><div class="scada-tag-label">InfluxDB</div><div class="scada-tag-value" id="scadaDatabase">—</div><div class="scada-tag-foot">Telemetry connection</div></div>
+          </div>
+        </section>
+        <section class="section-card" aria-labelledby="alarmTitle">
+          <div class="section-heading">
+            <div>
+              <h3 class="section-title" id="alarmTitle">Active alarms</h3>
+              <p class="section-description">Derived from current line and telemetry values.</p>
+            </div>
+            <div class="alarm-count" id="alarmCount">0 active</div>
+          </div>
+          <ul class="alarm-list" id="alarmList"><li class="alarm-clear">No active alarms.</li></ul>
+        </section>
+      </div>
+    </section>
   </main>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -525,26 +762,26 @@
       "use strict";
 
       const components = ["cap", "tip", "plug", "body", "wadding"];
-      const stageOrder = ["make", "partQc", "partBin", "assembly", "quality", "packaging", "storage"];
-      const state = {
-        running: false,
-        cycleInProgress: false,
-        cycle: 0,
-        good: 0,
-        rejects: 0,
-        stored: 0,
-        shipped: 0,
-        stock: { cap: 20, tip: 20, plug: 20, body: 20, wadding: 20 },
-        interval: null,
-        toastTimeout: null
-      };
-
       const $ = (id) => document.getElementById(id);
       const lineState = $("lineState");
       const lineStateText = $("lineStateText");
+      const databaseDot = $("databaseDot");
       const startButton = $("startButton");
       const stopButton = $("stopButton");
+      const resetButton = $("resetButton");
       const shipButton = $("shipButton");
+      let toastTimeout = null;
+      let statusRequestId = 0;
+      const stageMap = {
+        MAKE: "make",
+        PART_QC: "partQc",
+        PART_BIN: "partBin",
+        ASSEMBLY: "assembly",
+        FINAL_QC: "quality",
+        PACKAGING: "packaging",
+        STORAGE: "storage",
+        SHIPMENT: "shipment"
+      };
 
       function updateClock() {
         $("clock").textContent = new Intl.DateTimeFormat(undefined, {
@@ -552,267 +789,364 @@
         }).format(new Date());
       }
 
-      function setLineState(text, mode) {
-        lineStateText.textContent = text;
-        lineState.classList.toggle("is-running", mode === "running");
-        lineState.classList.toggle("is-warning", mode === "warning");
-      }
-
       function showToast(message, isError) {
         const toast = $("toast");
         toast.textContent = message;
         toast.classList.toggle("error", Boolean(isError));
         toast.classList.add("show");
-        window.clearTimeout(state.toastTimeout);
-        state.toastTimeout = window.setTimeout(() => toast.classList.remove("show"), 3200);
+        window.clearTimeout(toastTimeout);
+        toastTimeout = window.setTimeout(() => toast.classList.remove("show"), 3200);
       }
 
-      function setActiveStage(name, completed) {
+      function setStages(currentStage, completedStages) {
+        const active = stageMap[currentStage] || "";
+        const completed = completedStages.map((stage) => stageMap[stage]).filter(Boolean);
         document.querySelectorAll(".stage").forEach((stage) => {
           const stageName = stage.dataset.stage;
-          stage.classList.toggle("active", stageName === name);
+          stage.classList.toggle("active", stageName === active);
           stage.classList.toggle("complete", completed.includes(stageName));
-          stage.classList.toggle("rejected", stageName === "quality" && name === "rejected");
+          stage.classList.toggle("rejected", stageName === "quality" && currentStage === "REJECTED");
         });
         document.querySelectorAll(".part-step").forEach((step) => {
-          step.classList.toggle("active", step.dataset.stage === name);
+          step.classList.toggle("active", step.dataset.stage === active);
           step.classList.toggle("complete", completed.includes(step.dataset.stage));
         });
         document.querySelectorAll(".component[data-stage]").forEach((bin) => {
-          bin.classList.toggle("active", bin.dataset.stage === name);
+          bin.classList.toggle("active", bin.dataset.stage === active);
           bin.classList.toggle("complete", completed.includes(bin.dataset.stage));
         });
       }
 
-      function updateInventory() {
-        components.forEach((name) => {
-          const stock = state.stock[name];
-          $("stock-" + name).textContent = stock;
-          const card = document.querySelector('[data-component="' + name + '"]');
-          card.classList.toggle("is-low", stock > 0 && stock <= 5);
-          card.classList.toggle("is-empty", stock === 0);
+      function renderRejections(rejections) {
+        const rows = $("rejectRows");
+        rows.replaceChildren();
+        $("rejectLogCount").textContent = rejections.length + (rejections.length === 1 ? " entry" : " entries");
+        if (rejections.length === 0) {
+          const row = document.createElement("tr");
+          row.className = "empty-row";
+          const cell = document.createElement("td");
+          cell.colSpan = 4;
+          cell.textContent = "No rejected markers. Quality checks are clear.";
+          row.appendChild(cell);
+          rows.appendChild(row);
+          return;
+        }
+
+        rejections.slice().reverse().forEach((rejection) => {
+          const row = document.createElement("tr");
+          [rejection.marker_id, rejection.time, rejection.station].forEach((value) => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+          });
+          const reasonCell = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.className = "reason-badge";
+          badge.textContent = rejection.reason;
+          reasonCell.appendChild(badge);
+          row.appendChild(reasonCell);
+          rows.appendChild(row);
         });
       }
 
-      function updateDisplay() {
-        $("goodCount").textContent = state.good;
-        $("rejectCount").textContent = state.rejects;
-        $("storedCount").textContent = state.stored;
-        $("shippedCount").textContent = state.shipped;
-        $("binSummary").textContent = state.stored + " / 100";
-        $("shipmentSummary").textContent = state.shipped;
-        const percent = Math.min(100, state.stored);
+      function renderQuality(status) {
+        const inspected = status.good_markers + status.rejects;
+        $("qcInspected").textContent = inspected;
+        $("qcPassRate").textContent = inspected ? ((status.good_markers / inspected) * 100).toFixed(1) + "%" : "—";
+        $("qcLastMarker").textContent = status.last_marker_id === "—" ? "—" : status.last_marker_id;
+        const result = status.last_qc_result || "NOT INSPECTED";
+        const resultElement = $("qcLastResult");
+        resultElement.textContent = result.replace("_", " ");
+        resultElement.classList.remove("pass", "reject", "pending");
+        if (result === "PASS") resultElement.classList.add("pass");
+        else if (result === "REJECT") resultElement.classList.add("reject");
+        else if (result === "PENDING") resultElement.classList.add("pending");
+        $("qcLastReason").textContent = status.last_defect_reason || (result === "NOT INSPECTED" ? "No inspection result yet" : "No defect recorded");
+      }
+
+      function renderScada(status) {
+        const stateLabels = {
+          IDLE: "Idle",
+          RUNNING: "Running",
+          STOPPING: "Stopping",
+          FAULTED: "Faulted",
+          MAINTENANCE: "Maintenance"
+        };
+        $("scadaState").textContent = stateLabels[status.machine_state] || status.machine_state;
+        $("scadaTemperature").textContent = Number(status.temperature).toFixed(1);
+        $("scadaParts").textContent = status.marker_number;
+        $("scadaQC").textContent = (status.last_marker_id === "—" ? "—" : status.last_marker_id) + " · " + (status.last_qc_result || "NOT INSPECTED").replace("_", " ");
+        $("scadaQCReason").textContent = status.last_defect_reason || "No defect recorded";
+        const stocks = components.map((name) => status.component_bins[name]);
+        $("scadaBins").textContent = stocks.join(" / ");
+        $("scadaDatabase").textContent = status.db_connected ? "Connected" : "Offline";
+
+        const alarms = [];
+        if (status.machine_state === "FAULTED") alarms.push({ text: status.fault_message || "Machine fault requires attention.", critical: true });
+        if (!status.db_connected) alarms.push({ text: "InfluxDB telemetry is offline: " + (status.db_error || "connection unavailable"), critical: true });
+        if (status.machine_state === "MAINTENANCE") alarms.push({ text: "Maintenance mode is active; production start is inhibited.", critical: false });
+        if (Number(status.temperature) >= 27) alarms.push({ text: "High temperature: " + Number(status.temperature).toFixed(1) + " °C (alarm threshold 27.0 °C).", critical: false });
+        const lowStock = components.filter((name) => status.component_bins[name] <= 5);
+        if (lowStock.length) alarms.push({ text: "Low component stock (5 or fewer): " + lowStock.join(", ") + ".", critical: false });
+
+        const alarmList = $("alarmList");
+        alarmList.replaceChildren();
+        $("alarmCount").textContent = alarms.length + " active";
+        if (alarms.length === 0) {
+          const item = document.createElement("li");
+          item.className = "alarm-clear";
+          item.textContent = "No active alarms.";
+          alarmList.appendChild(item);
+          return;
+        }
+        alarms.forEach((alarm) => {
+          const item = document.createElement("li");
+          item.className = alarm.critical ? "alarm-item critical" : "alarm-item";
+          item.textContent = alarm.text;
+          alarmList.appendChild(item);
+        });
+      }
+
+      function renderStatus(status) {
+        const stateLabels = {
+          IDLE: "Idle",
+          RUNNING: "Running",
+          STOPPING: "Stopping after current marker",
+          FAULTED: "Faulted",
+          MAINTENANCE: "Maintenance"
+        };
+        const mode = status.machine_state === "RUNNING" ? "is-running" :
+          status.machine_state === "FAULTED" ? "is-faulted" :
+            status.machine_state === "STOPPING" || status.machine_state === "MAINTENANCE" ? "is-warning" : "";
+        lineState.classList.remove("is-running", "is-warning", "is-faulted");
+        if (mode) lineState.classList.add(mode);
+        lineStateText.textContent = stateLabels[status.machine_state] || status.machine_state;
+
+        databaseDot.classList.toggle("offline", !status.db_connected);
+        databaseDot.classList.toggle("warning", Boolean(status.db_connected && status.machine_state === "FAULTED"));
+        $("databaseText").textContent = status.db_connected ? "INFLUXDB CONNECTED" : "INFLUXDB OFFLINE";
+        const fault = status.fault_message || status.db_error;
+        $("faultBanner").hidden = !fault;
+        $("faultBanner").textContent = fault ? "Machine fault: " + fault : "";
+
+        $("goodCount").textContent = status.good_markers;
+        $("rejectCount").textContent = status.rejects;
+        $("storedCount").textContent = status.in_storage;
+        $("shippedCount").textContent = status.shipped;
+        $("partsProduced").textContent = status.parts_produced;
+        $("temperatureValue").textContent = Number(status.temperature).toFixed(1);
+        $("binSummary").textContent = status.in_storage + " / 100";
+        $("shipmentSummary").textContent = status.shipped;
+        const percent = Math.min(100, status.in_storage);
         $("binPercent").textContent = percent + "%";
         $("binLevel").style.width = percent + "%";
         $("binProgress").setAttribute("aria-valuenow", String(percent));
-        startButton.disabled = state.running;
-        stopButton.disabled = !state.running;
-        shipButton.disabled = state.stored === 0;
-        updateInventory();
-      }
 
-      function addReject(markerNumber, reason) {
-        const rows = $("rejectRows");
-        const empty = $("emptyLog");
-        if (empty) empty.remove();
-        const row = document.createElement("tr");
-        const values = [
-          "MK-" + String(markerNumber).padStart(4, "0"),
-          new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date()),
-          "Final quality check"
-        ];
-        values.forEach((value) => {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          row.appendChild(cell);
+        components.forEach((name) => {
+          const stock = status.component_bins[name];
+          $("stock-" + name).textContent = stock;
+          const bin = document.querySelector('[data-component="' + name + '"]');
+          bin.classList.toggle("is-low", stock > 0 && stock <= 5);
+          bin.classList.toggle("is-empty", stock === 0);
         });
-        const reasonCell = document.createElement("td");
-        const badge = document.createElement("span");
-        badge.className = "reason-badge";
-        badge.textContent = reason;
-        reasonCell.appendChild(badge);
-        row.appendChild(reasonCell);
-        rows.prepend(row);
-        while (rows.children.length > 50) rows.lastElementChild.remove();
-        $("rejectLogCount").textContent = state.rejects + (state.rejects === 1 ? " entry" : " entries");
+
+        const active = status.machine_state === "RUNNING" || status.machine_state === "STOPPING";
+        startButton.disabled = active || status.machine_state !== "IDLE" || !status.db_connected;
+        stopButton.disabled = status.machine_state !== "RUNNING";
+        resetButton.disabled = active || status.machine_state === "MAINTENANCE" || !status.db_connected;
+        shipButton.disabled = active || status.machine_state === "MAINTENANCE" || status.in_storage === 0 || !status.db_connected;
+        setStages(status.current_stage, status.completed_stages || []);
+        $("flowMessage").textContent = status.message || "Line is ready. Start the line to assemble markers from available components.";
+        renderRejections(status.rejections || []);
+        renderQuality(status);
+        renderScada(status);
       }
 
-      function hasParts() {
-        return components.every((name) => state.stock[name] > 0);
+      async function api(path, method, body) {
+        const options = { method: method || "GET" };
+        if (body !== undefined) {
+          options.headers = { "Content-Type": "application/json" };
+          options.body = JSON.stringify(body);
+        }
+        const response = await fetch(path, options);
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || "Request failed with status " + response.status);
+        return payload;
       }
 
-      function pauseForShortage() {
-        state.running = false;
-        window.clearInterval(state.interval);
-        state.interval = null;
-        setLineState("Material shortage", "warning");
-        $("flowMessage").textContent = "The line paused because a component is out of stock. Restock the missing component before restarting.";
-        updateDisplay();
-        showToast("Line paused: one or more marker components are out of stock.", true);
+      function showCMMSFeedback(message, isError) {
+        const feedback = $("cmmsFeedback");
+        feedback.textContent = message;
+        feedback.classList.toggle("error", Boolean(isError));
+        feedback.hidden = false;
       }
 
-      function runCycle() {
-        if (!state.running || state.cycleInProgress) return;
-        if (state.stored >= 100) {
-          state.running = false;
-          window.clearInterval(state.interval);
-          state.interval = null;
-          setLineState("Storage bin full", "warning");
-          $("flowMessage").textContent = "Production paused because the storage bin is full. Ship the stored markers to continue.";
-          updateDisplay();
-          showToast("Line paused: ship the full storage bin to continue.", true);
+      function renderWorkOrders(payload) {
+        $("cmmsOpenCount").textContent = payload.open_count;
+        $("cmmsActiveCount").textContent = payload.in_progress_count;
+        $("cmmsCompletedCount").textContent = payload.completed_count;
+        $("cmmsMachineState").textContent = (payload.machine_state || "UNKNOWN").replace("_", " ");
+        const rows = $("workOrderRows");
+        rows.replaceChildren();
+        if (payload.work_orders.length === 0) {
+          const row = document.createElement("tr");
+          row.className = "empty-row";
+          const cell = document.createElement("td");
+          cell.colSpan = 4;
+          cell.textContent = "No work orders yet. Create one to schedule maintenance.";
+          row.appendChild(cell);
+          rows.appendChild(row);
           return;
         }
-        if (!hasParts()) {
-          pauseForShortage();
-          return;
-        }
+        payload.work_orders.forEach((order) => {
+          const row = document.createElement("tr");
+          const orderCell = document.createElement("td");
+          const orderId = document.createElement("div");
+          orderId.className = "work-order-id";
+          orderId.textContent = "WO-" + String(order.id).padStart(4, "0");
+          const title = document.createElement("div");
+          title.className = "work-order-title";
+          title.textContent = order.title;
+          const details = document.createElement("div");
+          details.className = "work-order-description";
+          details.textContent = order.description || order.work_type.toLowerCase() + " maintenance";
+          orderCell.append(orderId, title, details);
+          row.appendChild(orderCell);
 
-        state.cycleInProgress = true;
-        state.cycle += 1;
-        const markerNumber = state.cycle;
-        const completed = [];
-        updateDisplay();
-        $("flowMessage").textContent = "Assembling marker MK-" + String(markerNumber).padStart(4, "0") + ".";
+          const priorityCell = document.createElement("td");
+          const priority = document.createElement("span");
+          priority.className = "priority-badge " + order.priority.toLowerCase();
+          priority.textContent = order.priority;
+          priorityCell.appendChild(priority);
+          row.appendChild(priorityCell);
 
-        function advance(index) {
-          const stage = stageOrder[index];
-          if (!stage) {
-            state.cycleInProgress = false;
-            setActiveStage("", []);
-            if (!state.running) setLineState("Idle", "");
-            if (state.running && state.stored >= 100) {
-              state.running = false;
-              window.clearInterval(state.interval);
-              state.interval = null;
-              setLineState("Storage bin full", "warning");
-              $("flowMessage").textContent = "Production paused because the storage bin is full. Ship the stored markers to continue.";
-              showToast("Line paused: ship the full storage bin to continue.", true);
-            } else if (state.running && !hasParts()) {
-              pauseForShortage();
-            } else if (!state.running) {
-              $("flowMessage").textContent = "Current marker cycle completed. Line stopped.";
-            }
-            updateDisplay();
-            return;
+          const statusCell = document.createElement("td");
+          const orderStatus = document.createElement("span");
+          orderStatus.className = "order-status " + order.status.toLowerCase().replace("_", "-");
+          orderStatus.textContent = order.status.replace("_", " ");
+          statusCell.appendChild(orderStatus);
+          row.appendChild(statusCell);
+
+          const actionCell = document.createElement("td");
+          if (order.status !== "COMPLETED") {
+            const button = document.createElement("button");
+            button.className = "small-button";
+            button.type = "button";
+            button.dataset.orderId = String(order.id);
+            button.dataset.orderAction = order.status === "OPEN" ? "start" : "complete";
+            button.textContent = order.status === "OPEN" ? "Start" : "Complete";
+            button.disabled = order.status === "OPEN"
+              ? payload.machine_state !== "IDLE" || !payload.db_connected || payload.in_progress_count > 0
+              : payload.machine_state !== "MAINTENANCE" || !payload.db_connected;
+            actionCell.appendChild(button);
+          } else {
+            actionCell.textContent = "—";
           }
-
-          setActiveStage(stage, completed);
-          const labels = {
-            make: "Making cap, tip, plug, body, and wadding for marker MK-" + String(markerNumber).padStart(4, "0") + ".",
-            partQc: "Quality checking the five marker components.",
-            partBin: "Moving approved marker components into their parts bins.",
-            assembly: "Assembling marker MK-" + String(markerNumber).padStart(4, "0") + ".",
-            quality: "Checking marker MK-" + String(markerNumber).padStart(4, "0") + " against quality standards.",
-            packaging: "Packaging marker MK-" + String(markerNumber).padStart(4, "0") + ".",
-            storage: "Moving marker MK-" + String(markerNumber).padStart(4, "0") + " into the storage bin."
-          };
-          $("flowMessage").textContent = labels[stage];
-
-          window.setTimeout(() => {
-            if (stage === "quality") {
-              if (markerNumber % 13 === 0) {
-                state.rejects += 1;
-                addReject(markerNumber, "Ink flow below spec");
-                setActiveStage("rejected", completed);
-                $("flowMessage").textContent = "Marker MK-" + String(markerNumber).padStart(4, "0") + " rejected: ink flow below specification.";
-                showToast("MK-" + String(markerNumber).padStart(4, "0") + " rejected at final quality check.", true);
-                window.setTimeout(() => {
-                  state.cycleInProgress = false;
-                  if (state.running) {
-                    if (!hasParts()) pauseForShortage();
-                    else if (state.stored < 100) setActiveStage("", []);
-                    else {
-                      state.running = false;
-                      window.clearInterval(state.interval);
-                      state.interval = null;
-                      setLineState("Storage bin full", "warning");
-                    }
-                  } else {
-                    setActiveStage("", []);
-                    setLineState("Idle", "");
-                    $("flowMessage").textContent = "Current marker cycle completed. Line stopped.";
-                  }
-                  updateDisplay();
-                }, 650);
-                return;
-              }
-              state.good += 1;
-              completed.push("quality");
-            }
-            if (stage === "partBin") components.forEach((name) => { state.stock[name] += 1; });
-            if (stage === "assembly") components.forEach((name) => { state.stock[name] -= 1; });
-            if (stage === "storage") state.stored += 1;
-            completed.push(stage);
-            updateDisplay();
-            advance(index + 1);
-          }, 400);
-        }
-
-        advance(0);
+          row.appendChild(actionCell);
+          rows.appendChild(row);
+        });
       }
 
-      function startLine() {
-        if (state.running) return;
-        if (state.stored >= 100) {
-          setLineState("Storage bin full", "warning");
-          $("flowMessage").textContent = "Ship the stored markers before starting production; the storage bin is full.";
-          showToast("The storage bin is full. Ship markers before restarting.", true);
-          updateDisplay();
-          return;
+      async function refreshWorkOrders() {
+        try {
+          const payload = await api("/api/cmms");
+          renderWorkOrders(payload);
+        } catch (error) {
+          showCMMSFeedback("Could not load work orders: " + error.message, true);
         }
-        if (!hasParts()) {
-          const missing = components.filter((name) => state.stock[name] === 0).join(", ");
-          setLineState("Material shortage", "warning");
-          $("flowMessage").textContent = "Restock " + missing + " before starting production.";
-          showToast("Cannot start: restock " + missing + ".", true);
-          return;
-        }
-        state.running = true;
-        setLineState("Running", "running");
-        $("flowMessage").textContent = "Production running. Markers are moving through the line.";
-        updateDisplay();
-        runCycle();
-        state.interval = window.setInterval(runCycle, 5000);
       }
 
-      function stopLine() {
-        if (!state.running) return;
-        state.running = false;
-        window.clearInterval(state.interval);
-        state.interval = null;
-        setLineState(state.cycleInProgress ? "Stopping after current marker" : "Idle", "");
-        if (!state.cycleInProgress) {
-          setActiveStage("", []);
-          $("flowMessage").textContent = "Line stopped. Start the line to resume production.";
+      async function refreshStatus() {
+        const requestId = ++statusRequestId;
+        try {
+          const status = await api("/api/status");
+          if (requestId !== statusRequestId) return;
+          renderStatus(status);
+        } catch (error) {
+          if (requestId !== statusRequestId) return;
+          lineState.classList.remove("is-running", "is-warning");
+          lineState.classList.add("is-faulted");
+          lineStateText.textContent = "Backend unavailable";
+          $("faultBanner").hidden = false;
+          $("faultBanner").textContent = "Machine fault: " + error.message;
+          databaseDot.classList.add("offline");
+          databaseDot.classList.remove("warning");
+          $("databaseText").textContent = "BACKEND OFFLINE";
+          startButton.disabled = true;
+          stopButton.disabled = true;
+          resetButton.disabled = true;
+          shipButton.disabled = true;
         }
-        updateDisplay();
       }
 
-      function shipBin() {
-        if (state.stored === 0) return;
-        const quantity = state.stored;
-        state.shipped += quantity;
-        state.stored = 0;
-        setActiveStage("shipment", ["assembly", "quality", "packaging", "storage"]);
-        $("flowMessage").textContent = quantity + (quantity === 1 ? " marker shipped" : " markers shipped") + " from the storage bin.";
-        showToast(quantity + (quantity === 1 ? " marker dispatched." : " markers dispatched."));
-        updateDisplay();
-        window.setTimeout(() => {
-          if (state.cycleInProgress) return;
-          setActiveStage("", []);
-          if (!state.running && !state.cycleInProgress && $("flowMessage").textContent.indexOf("shipped") !== -1) {
-            $("flowMessage").textContent = "Line is ready. Start the line to assemble markers from available components.";
-          }
-        }, 1000);
+      async function performAction(path, label) {
+        try {
+          const result = await api(path, "POST");
+          if (result.message) showToast(result.message, false);
+          await refreshStatus();
+        } catch (error) {
+          showToast(label + ": " + error.message, true);
+          await refreshStatus();
+        }
       }
 
-      startButton.addEventListener("click", startLine);
-      stopButton.addEventListener("click", stopLine);
-      shipButton.addEventListener("click", shipBin);
+      startButton.addEventListener("click", () => performAction("/api/start", "Could not start line"));
+      stopButton.addEventListener("click", () => performAction("/api/stop", "Could not stop line"));
+      resetButton.addEventListener("click", () => performAction("/api/reset", "Could not reset line"));
+      shipButton.addEventListener("click", () => performAction("/api/ship", "Could not ship stored markers"));
+      document.querySelectorAll(".module-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".module-tab").forEach((button) => {
+            const selected = button === tab;
+            button.setAttribute("aria-selected", String(selected));
+            button.tabIndex = selected ? 0 : -1;
+          });
+          document.querySelectorAll(".module-view").forEach((view) => {
+            view.hidden = view.id !== tab.dataset.module + "View";
+          });
+          if (tab.dataset.module === "cmms") refreshWorkOrders();
+        });
+      });
+      $("workOrderForm").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const workOrder = {
+          title: formData.get("title"),
+          description: formData.get("description"),
+          work_type: formData.get("work_type"),
+          priority: formData.get("priority")
+        };
+        try {
+          const result = await api("/api/work-orders", "POST", workOrder);
+          form.reset();
+          showCMMSFeedback("Created work order WO-" + String(result.work_order.id).padStart(4, "0") + ".", false);
+          await refreshWorkOrders();
+        } catch (error) {
+          showCMMSFeedback("Could not create work order: " + error.message, true);
+        }
+      });
+      $("workOrderRows").addEventListener("click", async (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest("button[data-order-action]");
+        if (!button || button.disabled) return;
+        const action = button.dataset.orderAction;
+        try {
+          const result = await api("/api/work-orders/" + button.dataset.orderId + "/" + action, "POST");
+          showCMMSFeedback("Work order WO-" + String(result.work_order.id).padStart(4, "0") + " is now " + result.work_order.status.toLowerCase().replace("_", " ") + ".", false);
+          await refreshWorkOrders();
+          await refreshStatus();
+        } catch (error) {
+          showCMMSFeedback("Could not " + action + " work order: " + error.message, true);
+          await refreshWorkOrders();
+          await refreshStatus();
+        }
+      });
+      $("refreshWorkOrders").addEventListener("click", refreshWorkOrders);
       updateClock();
       window.setInterval(updateClock, 1000);
-      updateDisplay();
+      window.setInterval(refreshStatus, 1000);
+      refreshStatus();
     }());
   </script>
 </body>
