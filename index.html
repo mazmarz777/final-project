@@ -588,7 +588,7 @@
           <div class="bin-capacity-label"><span>Bin capacity</span><span id="binPercent">0%</span></div>
           <div class="bin-track" role="progressbar" aria-label="Storage bin capacity" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="binProgress"><div class="bin-level" id="binLevel" style="width:0%"></div></div>
         </div>
-        <p class="storage-hint">Use <strong>Ship bin</strong> to dispatch all packaged markers currently in storage. The bin holds up to 100 markers.</p>
+        <p class="storage-hint">Use <strong>Ship bin</strong> to dispatch stored markers at any time while the line is stopped. When the bin reaches 100 markers, it ships automatically.</p>
       </section>
     </section>
 
@@ -963,13 +963,33 @@
       }
 
       async function api(path, method, body) {
+        if (window.location.protocol === "file:") {
+          throw new Error("This HMI needs its backend. Start the Docker Compose services, then open http://localhost:18080.");
+        }
         const options = { method: method || "GET" };
         if (body !== undefined) {
           options.headers = { "Content-Type": "application/json" };
           options.body = JSON.stringify(body);
         }
-        const response = await fetch(path, options);
-        const payload = await response.json();
+        let response;
+        try {
+          response = await fetch(path, options);
+        } catch (error) {
+          throw new Error("Could not reach the backend. Start Docker Compose and open the HMI at http://localhost:18080.");
+        }
+        const contentType = response.headers.get("content-type") || "";
+        if (!contentType.toLowerCase().includes("application/json")) {
+          if (contentType.toLowerCase().includes("text/html")) {
+            throw new Error("This page is being served without the production backend. Stop Live Server, start Docker Compose, and open http://localhost:18080.");
+          }
+          throw new Error("The backend returned an unexpected response. Check that the HMI is open at http://localhost:18080.");
+        }
+        let payload;
+        try {
+          payload = await response.json();
+        } catch (error) {
+          throw new Error("The backend returned invalid JSON. Restart the Docker Compose services and reload the HMI.");
+        }
         if (!response.ok) throw new Error(payload.error || "Request failed with status " + response.status);
         return payload;
       }
@@ -1068,7 +1088,7 @@
           lineState.classList.add("is-faulted");
           lineStateText.textContent = "Backend unavailable";
           $("faultBanner").hidden = false;
-          $("faultBanner").textContent = "Machine fault: " + error.message;
+          $("faultBanner").textContent = "Backend unavailable: " + error.message;
           databaseDot.classList.add("offline");
           databaseDot.classList.remove("warning");
           $("databaseText").textContent = "BACKEND OFFLINE";

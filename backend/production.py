@@ -135,14 +135,7 @@ class ProductionLine:
                 if self.machine_state == "MAINTENANCE":
                     raise MachineError("Complete the active maintenance work order before starting production.")
                 raise MachineError(f"Cannot start while machine state is {self.machine_state}.")
-            if self.in_storage >= BIN_CAPACITY:
-                self._set_fault_locked("Storage bin is full. Ship the stored markers, then press Reset.")
-                full = True
-            else:
-                full = False
-            if full:
-                message = self.fault_message or "Storage bin is full."
-            elif self._worker is not None and self._worker.is_alive():
+            if self._worker is not None and self._worker.is_alive():
                 raise MachineError("The previous production cycle is still shutting down. Try again shortly.")
             else:
                 self._stop_after_cycle.clear()
@@ -151,12 +144,9 @@ class ProductionLine:
                 self.last_defect_reason = ""
                 self.machine_state = "RUNNING"
                 self.message = "Production started."
-                message = "Production line started."
 
         if not self._persist():
             raise MachineError(self.fault_message or "Could not save machine state to InfluxDB.")
-        if full:
-            raise MachineError(message)
 
         worker = threading.Thread(target=self._run, name="marker-production-line", daemon=True)
         with self._lock:
@@ -301,9 +291,10 @@ class ProductionLine:
                         self.message = "Line stopped after completing the current marker."
                         should_stop = True
                     else:
-                        self.current_stage = None
-                        self.completed_stages = []
-                        self.message = "Production running. Waiting for the next marker cycle."
+                        if self.current_stage != "SHIPMENT":
+                            self.current_stage = None
+                            self.completed_stages = []
+                            self.message = "Production running. Waiting for the next marker cycle."
                         should_stop = False
                 if not self._persist():
                     return
@@ -327,21 +318,12 @@ class ProductionLine:
         with self._lock:
             if self.machine_state not in ("RUNNING", "STOPPING"):
                 return False
-            if self.in_storage >= BIN_CAPACITY:
-                self._set_fault_locked("Storage bin is full. Ship the stored markers, then press Reset.")
-                self.current_stage = "STORAGE"
-                full = True
-            else:
-                full = False
-                self.marker_number += 1
-                marker_id = f"MK-{self.marker_number:04d}"
-                self.last_marker_id = marker_id
-                self.last_qc_result = "PENDING"
-                self.last_defect_reason = ""
-                self.completed_stages = []
-        if full:
-            self._persist()
-            return False
+            self.marker_number += 1
+            marker_id = f"MK-{self.marker_number:04d}"
+            self.last_marker_id = marker_id
+            self.last_qc_result = "PENDING"
+            self.last_defect_reason = ""
+            self.completed_stages = []
 
         for stage in STAGES:
             with self._lock:
@@ -393,11 +375,15 @@ class ProductionLine:
                         self.message = f"{marker_id} passed final quality check."
                 elif stage == "STORAGE":
                     self.in_storage += 1
-                    if self.in_storage >= BIN_CAPACITY:
-                        self._set_fault_locked(
-                            "Storage bin is full. Ship the stored markers, then press Reset."
-                        )
+                    if self.in_storage == BIN_CAPACITY:
+                        quantity = self.in_storage
+                        self.in_storage = 0
+                        self.shipped += quantity
+                        self.current_stage = "SHIPMENT"
+                        self.message = f"Storage reached capacity. Automatically shipped {quantity} markers."
                 self.completed_stages.append(stage)
+                if stage == "STORAGE" and self.current_stage == "SHIPMENT":
+                    self.completed_stages.append("SHIPMENT")
             if not self._persist():
                 return False
             if stage == "FINAL_QC" and self.last_defect_reason:

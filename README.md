@@ -26,14 +26,16 @@ A classroom production-line simulator with a Python backend, browser HMI, qualit
 
 The first start downloads the service images and can take several minutes. Stop the services with `Ctrl+C`, then run `docker compose down`. The named volumes retain InfluxDB and Grafana data; `docker compose down -v` deletes that data.
 
+Open the HMI at **<http://localhost:18080>** after the services start. Do not open `index.html` directly or use VS Code Live Server: those serve only the page, so `/api/status` returns HTML instead of backend JSON and the HMI reports “Backend unavailable.” If that happens, stop Live Server, run `docker compose up --build` in the project folder, and reload `http://localhost:18080`.
+
 ## Production-line behavior
 
 - **Start** begins the Python simulation. Each marker uses cap, tip, plug, body, and wadding (the ink reservoir), with component QC and parts bins before assembly.
 - **Stop** finishes the current marker, then stops the line.
 - **Reset** clears the current counters and component-bin quantities. Reset is blocked during an active maintenance work order. Historical InfluxDB points remain available in Grafana.
-- **Ship bin** moves all packaged markers from finished-goods storage to the shipped count. Stop the line before shipping.
+- **Ship bin** moves stored markers to the shipped count when the line is stopped. When storage reaches 100 markers during production, all 100 ship automatically and the line continues.
 - Every 13th marker is rejected at final QC with the reason **Ink flow below specification**. The HMI shows the defective marker and reason.
-- A full storage bin or an InfluxDB connection/write failure faults the machine. The HMI displays the fault and requires a reset after the issue is resolved.
+- An InfluxDB connection/write failure faults the machine. The HMI displays the fault and requires a reset after the issue is resolved.
 
 The Python backend writes machine state, temperature, parts produced, QC result, good and defective marker counts, storage/shipping totals, and component-bin levels to the `production` InfluxDB bucket. Grafana is provisioned with panels for temperature, parts produced, machine state, and defective markers.
 

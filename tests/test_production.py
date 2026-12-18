@@ -55,5 +55,23 @@ class ProductionLineTests(unittest.TestCase):
         self.assertTrue(any(snapshot["machine_state"] == "RUNNING" for snapshot in writer.snapshots))
 
 
+    def test_full_storage_bin_ships_automatically_and_production_continues(self) -> None:
+        line, writer = self.make_line()
+        with line._lock:
+            line.machine_state = "RUNNING"
+            line.in_storage = 99
+
+        self.assertTrue(line._run_one_marker())
+
+        status = line.status()
+        self.assertEqual(status["shipped"], 100)
+        self.assertEqual(status["in_storage"], 0)
+        self.assertEqual(status["machine_state"], "RUNNING")
+        self.assertEqual(status["current_stage"], "SHIPMENT")
+        self.assertIn("Automatically shipped 100 markers", status["message"])
+        self.assertEqual(status["completed_stages"][-2:], ["STORAGE", "SHIPMENT"])
+        self.assertEqual(writer.snapshots[-1]["shipped"], 100)
+
+
 if __name__ == "__main__":
     unittest.main()
